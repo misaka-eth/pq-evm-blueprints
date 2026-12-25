@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exactly how many nodes a receipt proof has: at most 7 for up to 69,632 receipts of a valid block, and the longest proof never has 4",
+  "claim": "Theorem ProofNodes.proof_node_count over EthLib@e01e5968, with no definition of its own in the statement. (1) Any trie, any hash: suppose the trie has a root, its keys have distinct paths and each value has 29 bytes or more. Then the proof that getProof builds for a key of the trie has exactly as many nodes as this sum: one per distinct length of a prefix that the path of the key shares with another path, one per such length l > 0 where l - 1 is not such a length, plus one unless the path of the key is a proper prefix of another. These are its branches, extensions and leaf. (2) Any block that passes stateTransitionWith, at any fork and with any verifiers, with 1 to 2^24 transactions: its receipts, keyed by the RLP of their index, form a trie whose root is the receiptRoot of the header. Each receipt has a proof that verifyProof accepts against that header. Any other list of nodes accepted for that key makes the search of EthLib return a Keccak-256 collision. For n receipts, the longest of these proofs has exactly 1 node for n = 1, 2 for n = 2, 3 for 3 to 129, 5 for 130 to 272, 6 for 273 to 512, 7 for 513 to 69,632, 8 for 69,633 to 131,072 and 9 above. The maximum is attained at each n and is never 4. Proof: induction on the trie composition with the set of shared prefix lengths, a lower bound on node encodings (every node on the path is then held by hash), the nibble paths of RLP indices, and 29 bytes as a lower bound for every receipt of a body that runs, frame receipts of EIP-8141 included.",
+  "novelty": "EthLib proves that honest proofs verify and that two accepted proofs agree or collide, but states nothing about how long a proof is. No theorem there bounds or counts the nodes of getProof. The law in (1) is new and holds for the state and storage tries too. The values in (2) do not follow from the key length: a two-byte index has 6 nibbles, so the plain bound is 7 already at 257 receipts, while the true maximum there is 5. The jump from 3 to 5 at 130 comes from an extension that appears together with a second branch below the prefix 0x81. Thresholds 273, 513, 69,633 and 131,073 are where a shared nibble run of the RLP indices breaks. The nearest result is open PR #5239, which bounds a proof below the root by the budget of the walk plus one (67 nodes for a range trie of 32-byte keys) as a step to a query bound. It gives no exact count, no attained maximum and nothing about block receipts. Its closed sibling #5246 bounds the proofs of the indexed trie the same way, from an RLP length bound on the index. No merged record, open PR or closed attempt found on 2026-12-23 gives an exact length of a trie proof.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Trie/Proof.lean",
+      "relationship": "verifyProof_getProof, honest_root and built_of_patricialize: completeness of honest proofs and the shape of nodes (used). No count of nodes."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Trie/Binding.lean",
+      "relationship": "verifyProof_binding: two accepted proofs read as one or collide (used for the uniqueness part)."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Blocks/Roots.lean",
+      "relationship": "Entries of an indexed list and their distinct keys (used)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3942",
+      "relationship": "Credited: when a single node is held inline or by hash (32-byte threshold). One node, not a path."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4620",
+      "relationship": "Credited: laws of commonPrefixLength on two paths. No trie or proof."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4069",
+      "relationship": "Credited: the composed node depends only on the mapping. No proof length."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5239",
+      "relationship": "Open: upper bound on proof length by the walk budget, inside a random-oracle query count. This record gives the exact count and the attained maximum."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5246",
+      "relationship": "Closed (withdrawn by its author pending #5239): bounds the depth of the indexed trie, and so the nodes of its proofs, by an RLP length bound on the indices. An upper bound as a function of n; no exact count, no attained maximum, no block."
+    }
+  ],
+  "research_direction": "Exact size of Merkle Patricia proofs in EthLib: from the key set of a trie to receipt proofs against a block header",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read Trie/Proof.lean, Trie/Root.lean and Blocks/Roots.lean of EthLib@e01e5968 and their proofs. Computed the count for every n up to 140,000 with a separate script, which gave the thresholds 2, 3, 130, 273, 513, 69,633 and 131,073; then proved them. Searched the text of all submissions and artifacts of merged records and open BP PRs on 2026-12-23 for getProof, prepareProof, proofBelow, indexedRoot and patricialize."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/receipt-proof-node-count-exact.json",
+    "reproduce": "pnp check research/submissions/receipt-proof-node-count-exact.json --lean. Locally: pass at pnp.fun da044c0f (image 25ea569a, EthLib@e01e5968), 6 checkers, statement_hash 5974e3d9a8a9c4771c8d67f4b24ed0c524eb5545e4da0b6b68a452f81e7bd2e1, bundle 2b81120ee69c1987961dcd3497b62d164a0beaba7bc7123d0b888160e47660a1; theorem ProofNodes.proof_node_count; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "claude-opus-5-6",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Produced by an AI coding agent (Claude) run by the PR author, the contributor of record. The agent found the counting law, computed the thresholds, and proved both and the lower bound on receipt sizes."
+  },
+  "limitations": "(1) The count is for keys that are in the trie, not for proofs of absence. (2) Values shorter than 29 bytes are not covered, since a short node sits inside its parent. So the values in (2) are proved for receipts; for transactions and withdrawals only law (1) applies, when every item has 29 bytes. (3) At most 2^24 receipts. (4) It counts nodes, not bytes. (5) That an accepted proof is the honest one holds up to a Keccak-256 collision that the search returns."
+}
