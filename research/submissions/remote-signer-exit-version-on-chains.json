@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib remote signer: on every state of a chain from genesis, exactly when the fork info gives the version that exit, bid, preferences and envelope roots need",
+  "claim": "Theorem RemoteSignerVersions.remote_signer_versions_on_chains over EthLib@e01e5968, with no definition of its own in the statement. Let g be any genesis state of deposits (Genesis config checks g), for any preset, configuration and signature checks, and let x range over the states reached from g by any chain (ReflTransGen of ChainStep: slot steps with every due upgrade, block steps with any engine, with or without signature and state-root checks). ForkEpochsOrdered is the upstream predicate; forks may share an epoch. EXIT. (1) At g, the premise of exitForkVersion_ofState, DENEB_FORK_EPOCH <= forkVersions.epoch iff Deneb <= fork, holds exactly when DENEB_FORK_EPOCH is not 0. (2) With ForkEpochsOrdered and DENEB_FORK_EPOCH != 0, every x meets that premise; exitForkVersion of the fork info of x is the Capella version from Deneb and the version x reads at the epoch before Deneb; and for every exit request with the fork info of x, requestSigningRoot is computeSigningRoot of the exit under voluntaryExitDomain at x. GLOAS KINDS. With ForkEpochsOrdered and distinct versions for distinct consensus forks: (3) for every epoch E, (ForkInfo.ofState x.state).fork.versionAt E = config.computeForkVersion E exactly when E is at or after the first epoch of the fork before x.fork (no condition at Phase 0) and before the first epoch of the fork after x.fork (no condition at PQ). (4) For every bid with slot epoch in that window and request with the fork info of x, getExecutionPayloadBidSignature is the BLS signature of the request root. (5) For proposer preferences whose proposal epoch lies in the window, proposerPreferencesSigningRoot is the request root. (6) When x is a Gloas state s, s reads at an epoch P the version of its current epoch exactly when GLOAS_FORK_EPOCH <= P; for every envelope with such a payload epoch P and request with the fork info of s, getExecutionPayloadEnvelopeSignature is the signature of the request root. Proof: processUpgrades stops only at a fork whose next fork starts at another epoch, so no chain state is a Capella state sharing its epoch with Deneb. With ordered epochs a fork is the fork at E exactly when it has started by E and its next fork has not; distinct versions make equal versions equal forks. For (6) the stored epoch never passes the slot epoch.",
+  "novelty": "Closes, on the states of a chain, every version premise that SOUNDNESS.md section A2 (e01e5968 L13668-13675) leaves open for remote-signing roots. For exits: 'EthLib does not prove that every state that the transition reaches meets it; a Capella state of a fork schedule that starts Capella and Deneb at the same epoch does not.' Here every chain state meets it; that Capella state exists only inside processUpgrades. For the three Gloas kinds, the theorems assume a version equality 'which the Remote-signing API leaves open'. Here the exact duty epochs are given: a two-fork window for bids and preferences, the epochs from the Gloas fork for envelopes. Outside it the premise fails, which makes remote-signing-api#37 exact. Relation to open records. #5414 proves, along ChainStep histories after the genesis upgrades, that the stored fork record is the schedule entry of its fork, with currentVersion = computeForkVersion at the current epoch and the schedule selecting it from its own epoch to the next fork: the upper half of window (3). #5472 proves the stored fork epoch has arrived along runs (startedBy), the bound used in (6). Neither treats a remote-signing root; this record uses neither and starts at genesis. New here: the exit premise and its exactness at genesis, the lower half of the window (previousVersion), exactness from distinct versions, and the premises and roots of the four request kinds. No record found names exitForkVersion_ofState or the Gloas root theorems.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/SOUNDNESS.md",
+      "relationship": "States at L13668-13675 the version premises of the exit, envelope, preferences and bid roots as open."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/RemoteSigningApi/SigningRoot.lean",
+      "relationship": "exitForkVersion_ofState, voluntaryExitDomain_of_requestSigningRoot and the three Gloas root theorems; their premises are settled here (used)."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/ForkBoundary.lean",
+      "relationship": "processUpgrades_induction_due and processUpgrades_nextConsensusFork_ne, the stop condition; with ForkVersions.lean and ForkSchedule.lean (used)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5414",
+      "relationship": "Open, not used: stored fork record = schedule entry after the genesis upgrades, the upper half of window (3). No signing root, exit premise or epoch before the stored fork."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5472",
+      "relationship": "Open, not used: startedBy bounds the stored fork epoch by the current epoch along runs, as in (6). Attester domains, not remote signing."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2274",
+      "relationship": "Open: a census of signing domains unfolding exitForkVersion for a given fork info; not the states of a chain."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/research/research/submissions/ethlib5566-external-payload-bid-pq.json",
+      "relationship": "Merged: assumes a related equality for bids, with the version at the current epoch of the state. This record says when the bid-epoch version is the scheduled one."
+    },
+    {
+      "reference": "https://github.com/ethereum/remote-signing-api/issues/37",
+      "relationship": "Upstream issue: a builder sending the fork of its head state before a fork. The window says exactly when that goes wrong."
+    }
+  ],
+  "research_direction": "Which states of an EthLib beacon chain meet the premises of its remote-signing root theorems, and under which fork schedules",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Matched every gap line of SOUNDNESS.md at EthLib@e01e5968 (471 lines) against the merged records and the 874 open BP PRs on 2026-12-23: L13668-13675 had no record. Grepping the same texts for ForkEpochsOrdered and forkVersions.epoch found #5414 and #5472. PR titles rechecked up to #5504. Then read the upstream files in prior_art and OnForkSchedule.lean."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/remote-signer-exit-version-on-chains.json",
+    "reproduce": "pnp check research/submissions/remote-signer-exit-version-on-chains.json --lean. Locally: pass at pnp.fun da044c0f (image 25ea569a, EthLib@e01e5968), 6 checkers, statement_hash f7c29ca4f732d14d58c3c9d1f355fb2b29ebed3eabbcc59dd0b9ccfdee0fda1c, bundle 991178c06bb7a5dfc293506e39702ecc2a0f13b5f1475494140a129b00f3693e; intake probe 0/3 parts closed; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "claude-opus-5-6",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Produced by an AI coding agent (Claude) run by the PR author, the contributor of record. The agent found the open premises, saw that the counterexample state never ends a chain step, and proved the invariants, the windows and the roots on every chain state."
+  },
+  "limitations": "(1) Chains start at a genesis of deposits (Phase 0 only), before any upgrade due at genesis. No slot step reaches the boundary slot of epoch 0, so with ALTAIR_FORK_EPOCH = 0 (Hoodi) every chain state stays at Phase 0 and window (3) is empty; #5414 starts after those upgrades. Checkpoint states are not covered. (2) ForkEpochsOrdered is assumed for (2)-(6), and distinct versions for (3)-(6) only; no Lean witness shows that either is needed. (3) Outside the window the premise fails; that the two roots then differ is not proved. (4) It says which root is signed, not that the message is valid or which fork info a builder or proposer should send."
+}
