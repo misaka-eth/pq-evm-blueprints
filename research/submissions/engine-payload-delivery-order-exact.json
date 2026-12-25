@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib Engine: which out-of-order payloads a node keeps, and how many passes import a chain: one more than the payloads sent before their parent",
+  "claim": "Theorem DeliveryOrder.payload_delivery_order over EthLib@e01e5968 (Engine.Node.newPayloadStep), with no definition of its own in the statement. Take a node and n payloads 0, 1, ..., n - 1 that pass checkNewPayload, each built on the one before it. The node knows none of the blocks yet, their hashes differ, none is the head hash, and payload 0 sent first gets its block recorded, valid or not. (1) After any list of engine_newPayload calls with these payloads, in any order and with any repetition, the node knows block j exactly when 0, 1, ..., j is a subsequence of the calls. (2) For j > 0, the next call with payload j answers SYNCING exactly when 0, 1, ..., j - 1 is not a subsequence of the calls. (3) If all payloads are sent k times over in one fixed order, the node knows every block exactly when k is greater than the number of payloads that come before their parent in that order. (4) So with the newest payload first it takes exactly n passes, and no order takes more. Proof: a payload on an unknown parent leaves the node as it was, so the node only tracks how far the chain has come; that progress is the longest prefix of 0, 1, 2, ... that is a subsequence of the calls. In one pass the progress stops exactly at the next payload that comes before its parent, so each pass removes one such payload.",
+  "novelty": "EthLib proves single steps of the node: an unknown parent gives SYNCING and no change, a known one gives ACCEPTED or INVALID and a record. It says nothing on a sequence of calls out of order. This record gives the exact law for all sequences, and an exact count of passes with the worst case attained. It has a direct use for a consensus client that feeds a gap to its execution layer: the answer SYNCING keeps nothing, so a client that sends a range newest first and repeats it needs as many passes as there are blocks, while oldest first needs one. Nearest records: credited #4728 covers sending one proposal again after other calls, and open #5391 the answer to one payload and its child on an invalid or unknown parent. Neither has an order of delivery or a count. A search of merged records, open PRs and closed PRs on 2026-12-23 found none about sequences of newPayload calls out of order.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Engine/Node.lean",
+      "relationship": "The node and newPayloadStep, the object of the theorem."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Engine/Proofs/Node.lean",
+      "relationship": "One-step answers by parent, and that later steps keep known blocks (used)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4728",
+      "relationship": "Credited: the result of sending one Engine API proposal again after other calls. One payload, whose parent is known."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5391",
+      "relationship": "Open: one payload and its child on a known invalid parent; an unknown parent is syncing. Single steps, no order of delivery."
+    },
+    {
+      "reference": "https://github.com/ethereum/execution-apis/blob/1ca0818569467cff85b7f41372f22e728d5daa14/src/engine/paris.md#engine_newpayloadv1",
+      "relationship": "The method: SYNCING when requisite data is missing. It leaves open what a node keeps; EthLib keeps nothing."
+    }
+  ],
+  "research_direction": "Engine API nodes under reordered and repeated calls: exact import laws and call counts",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read Engine/Node.lean and Engine/Proofs/Node.lean of EthLib@e01e5968 and looked for behaviour over sequences of calls that the one-step theorems do not give. Searched the text of all submissions and artifacts of merged records and open BP PRs on 2026-12-23 for newPayloadStep, Engine.Node and delivery order."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/engine-payload-delivery-order-exact.json",
+    "reproduce": "pnp check research/submissions/engine-payload-delivery-order-exact.json --lean. Locally: pass at pnp.fun da044c0f (image 25ea569a, EthLib@e01e5968), 6 checkers, statement_hash c1f3b84110b912fffcd33d28ab25ef9cd05f93c533a971ae23ab88880f0d754b, bundle a4db26a0fd74bd10fcd364b7622fbee2d911601069d1c43dc082dbf0760bc71c; theorem DeliveryOrder.payload_delivery_order; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "claude-opus-5-6",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Produced by an AI coding agent (Claude) run by the PR author, the contributor of record. The agent found the subsequence law and the pass count, and proved both."
+  },
+  "limitations": "(1) A known block has a record as valid, invalid or accepted; the theorem does not say which. Accepted blocks run only at a later forkchoiceUpdated, which is not covered. (2) Only calls with payloads of the chain are in the sequence: no forkchoice update and no other payload in between. (3) That payload 0 is recorded is a hypothesis. It fails if its parent is unknown, or if its parent is the head and its execution aborts. (4) It is about the node of EthLib, which drops a payload on an unknown parent. The Engine API lets a client keep such a payload."
+}
